@@ -16,4 +16,10 @@
 
 set -euo pipefail
 
-exec uv run --no-project uvicorn stac_api_protocol.main:app --host 0.0.0.0 --port 8090
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+if [[ ! -x .venv/bin/python ]]; then
+  uv venv .venv
+fi
+uv pip install --python .venv/bin/python -e .. -e .
+exec .venv/bin/python -m uvicorn stac_api_protocol.main:app \
+  --host 0.0.0.0 --port 8090 "$@"
