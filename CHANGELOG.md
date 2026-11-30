@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-30
+
 ### Changed
 
 - **Breaking:** `StacApiService.get_landing_page`, `get_collections`, `describe_collection`, `get_features`, `get_feature`, and `get_item_search` now require `base_url: str` as the first argument after `self`. Providers must update their method signatures and forward this argument in internal calls; direct callers must supply it. The HTTP adapter passes the request base URL, including any deployment prefix and with trailing slashes removed. Direct callers must also omit trailing slashes. Landing-page links are absolute again.
@@ -57,7 +59,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial project release.
 
-[Unreleased]: https://github.com/Terradue/stac-api-protocol/compare/0.2.0...HEAD
+[Unreleased]: https://github.com/Terradue/stac-api-protocol/compare/0.3.0...HEAD
+[0.3.0]: https://github.com/Terradue/stac-api-protocol/compare/0.2.0...0.3.0
 [0.2.0]: https://github.com/Terradue/stac-api-protocol/compare/0.1.1...0.2.0
 [0.1.1]: https://github.com/Terradue/stac-api-protocol/compare/0.1.0...0.1.1
 [0.1.0]: https://github.com/Terradue/stac-api-protocol/releases/tag/0.1.0
