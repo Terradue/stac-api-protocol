@@ -8,19 +8,17 @@ Collection metadata comes from `collections.json`; item queries use DuckDB and
 From the repository root, with Python 3.11 or newer:
 
 ```bash
-cd demo
-uv venv
-uv pip install -e .. -e .
-
-bash ./download-data.sh
-bash ./start.sh
+bash demo/download-data.sh
+bash demo/start.sh
 ```
 
 The demo has its own `pyproject.toml`, which registers the service plugin and
-declares Uvicorn and database dependencies. `demo/start.sh` runs Uvicorn directly
-and forwards all arguments to it.
+declares Uvicorn and database dependencies. `demo/start.sh` creates `demo/.venv`
+if needed, installs both the local adapter and demo packages into it, and runs
+Uvicorn with that environment's Python. It works from any working directory and
+forwards all arguments to Uvicorn, for example `bash demo/start.sh --port 8000`.
 Install it in an environment with no other `stacapi.service:item_service` provider.
-Set `STAC_DEMO_DATA_DIR` to an absolute directory to launch outside the repository.
+Set `STAC_DEMO_DATA_DIR` to an absolute directory to use a different data location.
 The download script also honors this variable. Downloads are excluded from Git.
 
 In another terminal, with `curl` and `jq` installed:
@@ -47,6 +45,9 @@ individual items return 404. Searches support IDs, collections, bbox, intersects
 and inclusive datetime instants/intervals (including open bounds). Results are
 sorted by collection and ID, default to 10 items, and have no pagination.
 Six-coordinate boxes use XY only because NAIP footprints have no elevation.
+The service methods accept the request-derived `base_url`, without a trailing slash, as their first argument
+and forward it when delegating to item search. Collection-list navigation links
+use this URL, including any deployment prefix, as do the inherited landing-page links.
 The original asset and item links are preserved and may point to Planetary Computer.
 
 GET `bbox` accepts comma-separated coordinates or repeated query parameters.

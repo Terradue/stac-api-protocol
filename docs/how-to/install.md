@@ -56,3 +56,6 @@ path remains `stac_api_protocol.main:app`.
 
 There is no `stac_api_protocol` command-line entry point. Run the application
 through an ASGI server.
+
+For production hosting, reverse proxies, or Knative, follow
+[Deploy with Uvicorn](deploy-uvicorn.md).

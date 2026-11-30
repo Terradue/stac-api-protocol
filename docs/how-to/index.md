@@ -17,4 +17,5 @@ limitations under the License.
 # How-to guides
 
 - [Install and run](install.md): prepare an environment and serve the adapter.
+- [Deploy with Uvicorn](deploy-uvicorn.md): configure proxies, public URLs, path prefixes, and Knative.
 - [Register a service factory](register-service.md): connect your implementation through Python entry points.
