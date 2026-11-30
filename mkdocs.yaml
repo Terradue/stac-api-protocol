@@ -30,6 +30,7 @@ nav:
   - How-to guides:
       - Overview: how-to/index.md
       - Install and run: how-to/install.md
+      - Deploy with Uvicorn: how-to/deploy-uvicorn.md
       - Register a service factory: how-to/register-service.md
   - Reference:
       - Overview: reference/index.md
