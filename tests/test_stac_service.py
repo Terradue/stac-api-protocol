@@ -28,6 +28,10 @@ if TYPE_CHECKING:
 class EmptyCatalogueService(StacApiService):
     """Exercise inherited metadata using a concrete empty catalogue."""
 
+    def get_queryables(self) -> dict[str, object]:
+        """Return an empty queryables document for this test provider."""
+        return {"type": "object", "properties": {}, "additionalProperties": False}
+
     def get_collections(self, base_url: str) -> Collections:
         """Return an empty collection listing."""
         return Collections(collections=[], links=[])
