@@ -43,7 +43,9 @@ def create_service() -> StacApiService:
 This example uses the base constructor, which requires catalogue identity metadata.
 Adapt construction to your application's configuration and resource lifecycle.
 The inherited landing-page method uses the incoming request; your catalogue operations receive ordinary filter values. Since v0.4.0,
-`get_queryables()` also supplies the provider-owned schema without request arguments.
+`get_queryables(collection_id=None)` supplies catalogue-wide queryables, while
+a collection identifier selects the schema for that collection. No request URL
+is passed to this method.
 
 ## Declare the entry point
 
