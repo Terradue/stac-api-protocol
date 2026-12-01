@@ -23,6 +23,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-01
+
+### Added
+
+- Queryables JSON Schema definition delegated to `StacApiService` implementations.
+
 ## [0.3.0] - 2026-11-30
 
 ### Changed
@@ -59,7 +65,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial project release.
 
-[Unreleased]: https://github.com/Terradue/stac-api-protocol/compare/0.3.0...HEAD
+[Unreleased]: https://github.com/Terradue/stac-api-protocol/compare/0.3.1...HEAD
+[0.3.1]: https://github.com/Terradue/stac-api-protocol/compare/0.3.0...0.3.1
 [0.3.0]: https://github.com/Terradue/stac-api-protocol/compare/0.2.0...0.3.0
 [0.2.0]: https://github.com/Terradue/stac-api-protocol/compare/0.1.1...0.2.0
 [0.1.1]: https://github.com/Terradue/stac-api-protocol/compare/0.1.0...0.1.1

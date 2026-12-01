@@ -24,7 +24,7 @@ and HTTP error handling.
 
 ## Integration at a glance
 
-1. Subclass `StacApiService` and implement its five abstract catalogue operations.
+1. Subclass `StacApiService` and implement its six abstract catalogue operations.
 2. Expose a callable factory that returns your service implementation.
 3. Register that factory in your package's `pyproject.toml`:
 

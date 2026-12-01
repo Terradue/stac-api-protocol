@@ -18,10 +18,10 @@ limitations under the License.
 
 Adopters subclass `StacApiService`, defined in
 `src/stac_api_protocol/stac_service.py`. The HTTP adapter invokes its synchronous
-methods with parsed filter values. All seven operations belong to the same
+methods with parsed filter values. All eight operations belong to the same
 registered `item_service` provider.
 
-The constructor requires `id`, `title`, and `description`. Five catalogue operations
+The constructor requires `id`, `title`, and `description`. Six catalogue operations
 are abstract. `get_landing_page()` and `get_conformance_declaration()` are
 final concrete methods and must not be overridden. The landing page uses
 root-relative links. Both responses advertise the bundled STAC and OGC
@@ -38,8 +38,8 @@ conformance classes, including Filter Extension capabilities since version 0.2.0
 | `GET /collections/{collectionId}/items/{featureId}` | `get_feature(collection_id, feature_id)` | `pystac.Item` or `None` |
 | `GET /conformance` | `get_conformance_declaration()` | `ConformanceClasses` |
 | `GET /search`, `POST /search` | `get_item_search(bbox, intersects, datetime, limit, ids, collections, filter)` | `pystac.ItemCollection` or `None` |
-| `GET /queryables` | Served by the HTTP adapter | JSON Schema (`application/schema+json`) |
-| `GET /collections/{collectionId}/queryables` | Adapter checks `describe_collection(collection_id)` | JSON Schema (`application/schema+json`) |
+| `GET /queryables` | `get_queryables()` | JSON Schema (`application/schema+json`) |
+| `GET /collections/{collectionId}/queryables` | `get_queryables()` after `describe_collection(collection_id)` | JSON Schema (`application/schema+json`) |
 
 `LandingPage`, `Collections`, and `ConformanceClasses` come from
 `stac_api_protocol.models`. Use these existing types rather than creating
@@ -69,6 +69,33 @@ predicate, or no filter. These argument types require no Pydantic import.
 Providers are responsible for evaluating expressions, combining them with other
 search constraints, and fulfilling the advertised conformance classes. Protocol
 support and protocol tests do not certify a backend's filtering behavior.
+
+## Provider-defined queryables since v0.4.0
+
+**Version 0.4.0 adds the abstract `get_queryables() -> dict[str, object]` method.**
+Existing providers must implement this method before they can be instantiated.
+The adapter no longer loads the protocol's bundled `queryables.json`.
+
+Return a JSON-serializable JSON Schema document describing the Item fields your
+backend supports in CQL2 expressions. Providers own `$schema`, `$id`, `type`,
+`properties`, and `additionalProperties`. Keep the schema in your provider
+package and load it with `importlib.resources`, as the demo does. Queryable names
+are Item fields such as `id` or `eo:cloud_cover`; request parameters such as
+`filter` and `filter-lang` are not queryable fields.
+
+Both `/queryables` and `/collections/{collectionId}/queryables` return the provider's
+document unchanged with media type `application/schema+json`. The method receives
+no request URL or collection identifier, so it supplies a shared schema across
+collections. The adapter does not rewrite `$id` to match either endpoint or
+validate the returned schema. Configure the document's identifier in the provider.
+For collection requests, the adapter first checks that the collection exists;
+unknown collections return HTTP 404 without calling `get_queryables()`. A provider
+failure returns HTTP 500 with a generic description.
+
+The demo implements the method using its own packaged JSON file. Because its
+backend rejects CQL2 expressions, it returns empty `properties` and
+`additionalProperties: false`. This documents the demo's limitation; it does not
+make the demo fulfill the protocol's advertised CQL2 conformance classes.
 
 ## Filter and result semantics
 

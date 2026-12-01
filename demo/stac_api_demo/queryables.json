@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "$id": "/queryables",
+  "type": "object",
+  "title": "NAIP demo queryables",
+  "description": "This demo supports standard Item Search parameters but does not implement CQL2 filtering.",
+  "properties": {},
+  "additionalProperties": false
+}

@@ -19,7 +19,7 @@ limitations under the License.
 ## Implement the port
 
 Create a concrete implementation of `StacApiService` from
-`stac_api_protocol.stac_service`. Implement the five abstract methods in the
+`stac_api_protocol.stac_service`. Implement the six abstract methods in the
 [service contract](../reference/api.md), using your own application and backend
 logic. The [tutorial](../tutorials/first-steps.md) provides a complete minimal
 example.
@@ -42,8 +42,8 @@ def create_service() -> StacApiService:
 
 This example uses the base constructor, which requires catalogue identity metadata.
 Adapt construction to your application's configuration and resource lifecycle.
-The inherited landing-page method uses the incoming request; your five catalogue
-operations receive ordinary filter values.
+The inherited landing-page method uses the incoming request; your catalogue operations receive ordinary filter values. Since v0.4.0,
+`get_queryables()` also supplies the provider-owned schema without request arguments.
 
 ## Declare the entry point
 

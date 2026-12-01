@@ -62,6 +62,13 @@ def filter_app(
     service.get_item_search.return_value = ItemCollection([])
     service.get_features.return_value = ItemCollection([])
     service.describe_collection.return_value = queryables_collection
+    service.get_queryables.return_value = {
+        "$schema": "https://json-schema.org/draft/2019-09/schema",
+        "$id": "https://provider.example/queryables",
+        "type": "object",
+        "properties": {"eo:cloud_cover": {"type": "number", "minimum": 0}},
+        "additionalProperties": False,
+    }
     app.dependency_overrides[api.get_item_service] = lambda: service
     try:
         yield app
@@ -145,18 +152,17 @@ def test_landing_page_advertises_queryables_with_standard_relation(service: Mock
 
 
 @pytest.mark.parametrize("path", ["/queryables", "/collections/sentinel/queryables"])
-def test_global_and_collection_queryables_are_available(filter_app: FastAPI, path: str) -> None:
+def test_global_and_collection_queryables_are_available(
+    filter_app: FastAPI, service: Mock, path: str
+) -> None:
     status, body, headers = asyncio.run(_request(filter_app, "GET", path, {}))
     assert status == HTTPStatus.OK
     assert headers[b"content-type"].split(b";")[0] == b"application/schema+json"
     schema = json.loads(body)
     assert schema["type"] == "object"
     assert schema["$schema"].startswith("https://json-schema.org/")
-    assert urlsplit(schema["$id"]).path == path
-    assert isinstance(schema["properties"], dict)
-    assert all(not name.startswith("properties.") for name in schema["properties"])
-    if not schema["properties"]:
-        assert schema["additionalProperties"] is True
+    assert schema == service.get_queryables.return_value
+    service.get_queryables.assert_called_once_with()
 
 
 @pytest.mark.parametrize("filter_lang", [None, "cql2-json"])
@@ -392,13 +398,25 @@ def queryables_collection() -> Collection:
 
 
 @pytest.mark.parametrize("path", ["/queryables", "/collections/sentinel/queryables"])
-def test_queryables_identity_excludes_query_string(filter_app: FastAPI, path: str) -> None:
+def test_queryables_preserves_provider_document(
+    filter_app: FastAPI, service: Mock, path: str
+) -> None:
+    original = json.dumps(service.get_queryables.return_value)
     status, body, _ = asyncio.run(_request(filter_app, "GET", path, {"unused": "value"}))
     assert status == HTTPStatus.OK
-    schema = json.loads(body)
-    assert schema["$id"] == "http://localhost:8000" + path
-    assert "filter" not in schema["properties"]
-    assert {"id", "collection", "geometry", "datetime"} <= schema["properties"].keys()
+    assert json.loads(body) == json.loads(original)
+    assert json.dumps(service.get_queryables.return_value) == original
+    service.get_queryables.assert_called_once_with()
+
+
+@pytest.mark.parametrize("path", ["/queryables", "/collections/sentinel/queryables"])
+def test_queryables_provider_failure_returns_server_error(
+    filter_app: FastAPI, service: Mock, path: str
+) -> None:
+    service.get_queryables.side_effect = RuntimeError("Private provider details")
+    status, body, _ = asyncio.run(_request(filter_app, "GET", path, {}))
+    assert status == HTTPStatus.INTERNAL_SERVER_ERROR
+    assert json.loads(body) == {"code": "500", "description": "Unable to retrieve queryables"}
 
 
 @pytest.mark.parametrize("path", ["/collections/sentinel", "/collections"])
@@ -434,6 +452,7 @@ def test_unknown_collection_queryables_returns_not_found(
     assert status == HTTPStatus.NOT_FOUND
     assert json.loads(body)["code"] == "404"
     service.describe_collection.assert_called_once_with("http://localhost:8000", "unknown")
+    service.get_queryables.assert_not_called()
 
 
 def test_collection_queryables_provider_failure_returns_server_error(

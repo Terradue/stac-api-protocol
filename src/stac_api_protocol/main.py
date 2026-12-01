@@ -18,12 +18,10 @@
 
 """Expose STAC routes backed by the configured service provider."""
 
-import json
 import logging
 import math
 import re
 from datetime import datetime as DateTime
-from importlib.resources import files
 from typing import TYPE_CHECKING, Annotated
 from urllib.parse import quote
 
@@ -442,10 +440,16 @@ def _item_search(
     },
     tags=["Filter Extension"],
 )
-def get_queryables(request: Request) -> Response:
-    """Return the shared queryables schema identified by the requested URL."""
-    schema = json.loads(files("stac_api_protocol").joinpath("queryables.json").read_text("utf-8"))
-    schema["$id"] = str(request.url.replace(query=""))
+def get_queryables(service: StacApiService = Depends(get_item_service)) -> Response:
+    """Return the provider's queryables schema without modifying its contents.
+
+    Raises:
+        HTTPException: With status 500 if the provider cannot retrieve queryables.
+    """
+    try:
+        schema = service.get_queryables()
+    except Exception as error:
+        raise _server_error("Unable to retrieve queryables") from error
     return JSONResponse(content=schema, media_type="application/schema+json")
 
 
@@ -463,11 +467,11 @@ def get_collection_queryables(
     collection_id: str = Path(..., alias="collectionId"),
     service: StacApiService = Depends(get_item_service),
 ) -> Response:
-    """Return the shared queryables schema for an existing collection.
+    """Return the provider's shared queryables schema for an existing collection.
 
     Raises:
         HTTPException: With status 404 if the collection does not exist, or
-            status 500 if the provider cannot retrieve collection metadata.
+            status 500 if the provider cannot retrieve metadata or queryables.
     """
     try:
         collection = service.describe_collection(_get_url(request), collection_id)
@@ -475,7 +479,7 @@ def get_collection_queryables(
         raise _server_error("Unable to retrieve collection metadata") from error
     if collection is None:
         raise _not_found(f"Collection {collection_id} does not exist in this Catalogue")
-    return get_queryables(request)
+    return get_queryables(service)
 
 
 def _parse_intersects(value: str | None) -> GeometryGeoJSON | GeometryCollection | None:

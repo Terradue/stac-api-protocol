@@ -3,7 +3,7 @@
   "$id": "/queryables",
   "type": "object",
   "title": "Queryables for STAC API",
-  "description": "Queryable names for the STAC API Item Search filter.",
+  "description": "Queryable names for the STAC API Item Search filter, supporting CQL2 JSON (cql2-json) and CQL2 Text (cql2-text) expressions.",
   "properties": {
     "id": {
       "description": "ID",
@@ -28,6 +28,13 @@
     "updated": {
       "description": "Last Update Time",
       "$ref": "https://schemas.stacspec.org/v1.0.0/item-spec/json-schema/datetime.json#/properties/updated"
+    },
+    "filter": {
+      "description": "The CQL2-(JSON|TEXT) filter.",
+      "oneOf": [
+        { "type": "string" },
+        { "$ref": "https://schemas.opengis.net/cql2/1.0/cql2.json" }
+      ]
     }
   },
   "additionalProperties": true
