@@ -20,6 +20,7 @@ import json
 import os
 from datetime import datetime as DateTime
 from functools import cache
+from importlib.resources import files
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -144,6 +145,17 @@ class GeoParquetService(StacApiService):
                 for record in json.loads((data_dir / "collections.json").read_text())
             )
         }
+
+    def get_queryables(self) -> dict[str, object]:
+        """Return a fresh schema advertising no CQL2 fields in this demo.
+
+        The demo supports standard Item Search parameters but rejects CQL2
+        expressions. The schema therefore disallows additional queryables.
+        """
+        schema: dict[str, object] = json.loads(
+            files("stac_api_demo").joinpath("queryables.json").read_text("utf-8")
+        )
+        return schema
 
     def get_collections(self, base_url: str) -> Collections:
         """Return all static collection descriptions, including metadata-only datasets."""

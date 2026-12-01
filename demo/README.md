@@ -56,3 +56,8 @@ JSON-encoded string. `pygeofilter-duckdb` translates the existing search argumen
 internally.
 Each query uses its own DuckDB connection. Runtime queries use downloaded local
 files and a preinstalled spatial extension, with no external database server.
+
+Since v0.4.0, `GeoParquetService.get_queryables()` supplies the document served at
+both queryables endpoints from `stac_api_demo/queryables.json`. It advertises no
+CQL2 fields (`properties: {}`, `additionalProperties: false`) because this demo
+rejects CQL2 filters. The adapter preserves the provider's `$id` and other metadata.
