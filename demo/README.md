@@ -57,7 +57,11 @@ internally.
 Each query uses its own DuckDB connection. Runtime queries use downloaded local
 files and a preinstalled spatial extension, with no external database server.
 
-Since v0.4.0, `GeoParquetService.get_queryables()` supplies the document served at
-both queryables endpoints from `stac_api_demo/queryables.json`. It advertises no
-CQL2 fields (`properties: {}`, `additionalProperties: false`) because this demo
-rejects CQL2 filters. The adapter preserves the provider's `$id` and other metadata.
+Since v0.4.0, `GeoParquetService.get_queryables(collection_id=None)` loads a fresh
+document from `stac_api_demo/queryables.json`. With no collection identifier it
+returns catalogue-wide queryables with `$id: /queryables`; with a collection
+identifier it sets `$id` to `/collections/{collectionId}/queryables`, URL-encoding
+the identifier. Both scopes advertise no CQL2 fields (`properties: {}`,
+`additionalProperties: false`) because this demo rejects CQL2 filters. Providers
+with CQL2 support can return different fields for each collection. The adapter
+checks that the collection exists and preserves the returned document unchanged.

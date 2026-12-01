@@ -23,6 +23,7 @@ from functools import cache
 from importlib.resources import files
 from pathlib import Path
 from typing import TYPE_CHECKING
+from urllib.parse import quote
 
 import duckdb
 from pygeofilter import ast, values
@@ -146,15 +147,22 @@ class GeoParquetService(StacApiService):
             )
         }
 
-    def get_queryables(self) -> dict[str, object]:
+    def get_queryables(self, collection_id: str | None = None) -> dict[str, object]:
         """Return a fresh schema advertising no CQL2 fields in this demo.
 
         The demo supports standard Item Search parameters but rejects CQL2
-        expressions. The schema therefore disallows additional queryables.
+        expressions. The schema therefore disallows additional queryables in
+        both scopes, with an identifier matching the selected scope.
+
+        Args:
+            collection_id: Collection to describe, or None for catalogue-wide
+                queryables. The HTTP adapter checks that the collection exists.
         """
         schema: dict[str, object] = json.loads(
             files("stac_api_demo").joinpath("queryables.json").read_text("utf-8")
         )
+        if collection_id is not None:
+            schema["$id"] = f"/collections/{quote(collection_id, safe='')}/queryables"
         return schema
 
     def get_collections(self, base_url: str) -> Collections:

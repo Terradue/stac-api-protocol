@@ -65,6 +65,7 @@ Put this implementation in `src/my_catalogue/provider.py`:
 ```python
 import json
 from importlib.resources import files
+from urllib.parse import quote
 
 from geojson import GeometryCollection
 from geojson.geometry import Geometry
@@ -77,11 +78,17 @@ from stac_api_protocol.stac_service import StacApiService
 class EmptyCatalogueService(StacApiService):
     """Expose an empty catalogue to demonstrate the service boundary."""
 
-    def get_queryables(self) -> dict[str, object]:
-        """Return the packaged schema for this empty catalogue."""
+    def get_queryables(self, collection_id: str | None = None) -> dict[str, object]:
+        """Return the empty schema with an identifier for the selected scope.
+
+        Args:
+            collection_id: Collection to describe, or None for the catalogue.
+        """
         schema: dict[str, object] = json.loads(
             files("my_catalogue").joinpath("queryables.json").read_text("utf-8")
         )
+        if collection_id is not None:
+            schema["$id"] = f"/collections/{quote(collection_id, safe='')}/queryables"
         return schema
 
     def get_collections(self, base_url: str) -> Collections:
@@ -144,8 +151,11 @@ available since v0.4.0:
 ```
 
 This empty catalogue advertises no queryable fields. Replace the schema with the
-fields your backend supports when adding CQL2 evaluation. The adapter serves this
-document unchanged at both queryables endpoints for existing collections.
+fields your backend supports when adding CQL2 evaluation. The global endpoint
+calls `get_queryables()`; the collection endpoint passes the collection identifier
+after confirming it exists. This example uses the same empty field definitions
+with a scope-specific `$id`. A real provider can select a different schema for
+each collection. The adapter serves the returned document unchanged.
 
 The class specializes `StacApiService`; the factory returns it through the port.
 Neither needs to import FastAPI. All HTTP handling remains in the adapter.

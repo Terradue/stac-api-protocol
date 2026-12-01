@@ -39,7 +39,7 @@ conformance classes, including Filter Extension capabilities since version 0.2.0
 | `GET /conformance` | `get_conformance_declaration()` | `ConformanceClasses` |
 | `GET /search`, `POST /search` | `get_item_search(bbox, intersects, datetime, limit, ids, collections, filter)` | `pystac.ItemCollection` or `None` |
 | `GET /queryables` | `get_queryables()` | JSON Schema (`application/schema+json`) |
-| `GET /collections/{collectionId}/queryables` | `get_queryables()` after `describe_collection(collection_id)` | JSON Schema (`application/schema+json`) |
+| `GET /collections/{collectionId}/queryables` | `get_queryables(collection_id)` after `describe_collection(collection_id)` | JSON Schema (`application/schema+json`) |
 
 `LandingPage`, `Collections`, and `ConformanceClasses` come from
 `stac_api_protocol.models`. Use these existing types rather than creating
@@ -72,7 +72,7 @@ support and protocol tests do not certify a backend's filtering behavior.
 
 ## Provider-defined queryables since v0.4.0
 
-**Version 0.4.0 adds the abstract `get_queryables() -> dict[str, object]` method.**
+**Version 0.4.0 adds the abstract `get_queryables(collection_id: str | None = None) -> dict[str, object]` method.**
 Existing providers must implement this method before they can be instantiated.
 The adapter no longer loads the protocol's bundled `queryables.json`.
 
@@ -84,17 +84,22 @@ are Item fields such as `id` or `eo:cloud_cover`; request parameters such as
 `filter` and `filter-lang` are not queryable fields.
 
 Both `/queryables` and `/collections/{collectionId}/queryables` return the provider's
-document unchanged with media type `application/schema+json`. The method receives
-no request URL or collection identifier, so it supplies a shared schema across
-collections. The adapter does not rewrite `$id` to match either endpoint or
-validate the returned schema. Configure the document's identifier in the provider.
+document unchanged with media type `application/schema+json`. The global endpoint
+calls `get_queryables()` with the default `collection_id=None` for catalogue-wide
+queryables. The collection endpoint passes its collection identifier to
+`get_queryables(collection_id)`, allowing the provider to return different fields,
+constraints, and metadata for each collection. No request URL is passed.
+The adapter does not rewrite `$id` or validate the returned schema. Configure
+the document's identifier for each scope in the provider.
 For collection requests, the adapter first checks that the collection exists;
 unknown collections return HTTP 404 without calling `get_queryables()`. A provider
 failure returns HTTP 500 with a generic description.
 
 The demo implements the method using its own packaged JSON file. Because its
 backend rejects CQL2 expressions, it returns empty `properties` and
-`additionalProperties: false`. This documents the demo's limitation; it does not
+`additionalProperties: false` in both scopes. It sets `$id` to `/queryables` for
+the catalogue or `/collections/{collectionId}/queryables` for a collection,
+URL-encoding the collection identifier. This documents the demo's limitation; it does not
 make the demo fulfill the protocol's advertised CQL2 conformance classes.
 
 ## Filter and result semantics
