@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><link rel="canonical" href="https://terradue.github.io/stac-api-protocol/how-to/deploy-uvicorn/" />
+      <link rel="shortcut icon" href="../../img/favicon.ico" />
+    <title>Deploy with Uvicorn - STAC API Protocol</title>
+    <link rel="stylesheet" href="../../css/theme.css" />
+    <link rel="stylesheet" href="../../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+        <link href="../../assets/_mkdocstrings.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Deploy with Uvicorn";
+        var mkdocs_page_input_path = "how-to/deploy-uvicorn.md";
+        var mkdocs_page_url = "/stac-api-protocol/how-to/deploy-uvicorn/";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="../.." class="icon icon-home"> STAC API Protocol
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../..">Home</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Tutorials</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../tutorials/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../tutorials/first-steps/">Build your first service</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">How-to guides</span></p>
+              <ul class="current">
+                  <li class="toctree-l1"><a class="reference internal" href="../">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../install/">Install and run</a>
+                  </li>
+                  <li class="toctree-l1 current"><a class="reference internal current" href="#">Deploy with Uvicorn</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#start-the-server">Start the server</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#preserve-public-urls-behind-a-reverse-proxy">Preserve public URLs behind a reverse proxy</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#serve-under-a-path-prefix">Serve under a path prefix</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#run-in-knative-serving">Run in Knative Serving</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#verify-through-the-public-endpoint">Verify through the public endpoint</a>
+    </li>
+    </ul>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../register-service/">Register a service factory</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Reference</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../reference/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../reference/api/">Service contract</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../reference/openapi.html">Bundled OpenAPI</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Explanation</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="../../explanation/">Overview</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="../../explanation/architecture/">Architecture</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../..">STAC API Protocol</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="../.." class="icon icon-home" aria-label="Docs"></a></li>
+          <li class="breadcrumb-item">How-to guides</li>
+      <li class="breadcrumb-item active">Deploy with Uvicorn</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/Terradue/stac-api-protocol/edit/main/docs/how-to/deploy-uvicorn.md">Edit on stac-api-protocol</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <!--
+Copyright 2026 Terradue
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+-->
+
+<h1 id="deploy-with-uvicorn">Deploy with Uvicorn<a class="headerlink" href="#deploy-with-uvicorn" title="Permanent link">&para;</a></h1>
+<p>Run <code>stac-api-protocol</code> as <code>stac_api_protocol.main:app</code>. Install Uvicorn and
+exactly one registered service provider in the same Python environment, following
+<a href="../install/">Install and run</a> and <a href="../register-service/">Register a service factory</a>.
+Discovery happens at import time; missing or duplicate registrations stop startup.
+The exported <code>app</code> is an application instance, so do not pass <code>--factory</code>.</p>
+<h2 id="start-the-server">Start the server<a class="headerlink" href="#start-the-server" title="Permanent link">&para;</a></h2>
+<p>For direct local access:</p>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>uvicorn<span class="w"> </span>stac_api_protocol.main:app<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--host<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>--port<span class="w"> </span><span class="m">8000</span><span class="w"> </span>--no-proxy-headers
+</code></pre></div>
+<p>For containers, bind to <code>0.0.0.0</code> so traffic can reach the container port.
+Use your container platform or process supervisor for restarts and shutdown.
+Reserve <code>--reload</code> for development. Size worker counts according to the provider's
+memory and backend connection requirements: each worker loads its own application.</p>
+<h2 id="preserve-public-urls-behind-a-reverse-proxy">Preserve public URLs behind a reverse proxy<a class="headerlink" href="#preserve-public-urls-behind-a-reverse-proxy" title="Permanent link">&para;</a></h2>
+<p>The adapter obtains the catalogue root from
+<code>str(request.base_url).rstrip("/")</code>. It uses this value for landing-page links
+and passes it as <code>base_url</code> to provider catalogue operations. Queryables responses
+also derive their <code>$id</code> from the request URL. Correct public URLs therefore depend
+on the deployment's proxy configuration.</p>
+<p>For a TLS-terminating proxy at <code>10.0.0.5</code>, for example:</p>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>uvicorn<span class="w"> </span>stac_api_protocol.main:app<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span>--port<span class="w"> </span><span class="m">8000</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--proxy-headers<span class="w"> </span>--forwarded-allow-ips<span class="o">=</span><span class="m">10</span>.0.0.5
+</code></pre></div>
+<p>Replace the example address with the proxy address seen by Uvicorn. Restrict
+backend access to that proxy. Configure it to preserve the public <code>Host</code>, including
+any non-default port, and set <code>X-Forwarded-Proto: https</code> for public HTTPS traffic.
+The trusted proxy must replace untrusted client-supplied forwarding headers.</p>
+<p><code>--proxy-headers</code> enables forwarded scheme and client-address handling;
+<code>--forwarded-allow-ips</code> selects trusted peers. Avoid <code>*</code> unless only trusted proxies
+can connect. See the <a href="https://uvicorn.dev/settings/#http">Uvicorn HTTP settings</a>.</p>
+<p>Uvicorn's <a href="https://github.com/Kludex/uvicorn/blob/main/uvicorn/middleware/proxy_headers.py">proxy-header middleware</a>
+does not restore the hostname from <code>X-Forwarded-Host</code>. If an ingress rewrites
+<code>Host</code> to an internal routing hostname, request-derived links use that hostname.
+Adding trusted IPs cannot fix this; arrange for the public <code>Host</code> to reach the app.</p>
+<p>The adapter has no built-in public-base-URL environment variable.
+<code>ASF_GATEWAY_PUBLIC_URL</code>, used by a separate gateway in some deployment examples,
+is not an adapter setting and does not change <code>request.base_url</code>.</p>
+<h2 id="serve-under-a-path-prefix">Serve under a path prefix<a class="headerlink" href="#serve-under-a-path-prefix" title="Permanent link">&para;</a></h2>
+<p>For a public root of <code>https://api.example.com/stac</code>, configure the proxy to strip
+<code>/stac</code> before forwarding, then add <code>--root-path /stac</code>:</p>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>uvicorn<span class="w"> </span>stac_api_protocol.main:app<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span>--port<span class="w"> </span><span class="m">8000</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--proxy-headers<span class="w"> </span>--forwarded-allow-ips<span class="o">=</span><span class="m">10</span>.0.0.5<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--root-path<span class="w"> </span>/stac
+</code></pre></div>
+<p>A public request for <code>/stac/collections</code> must reach the backend as <code>/collections</code>.
+<code>--root-path</code> describes the external mount point; it does not configure proxy
+routing or rewrite rules. Omit it when exposed at <code>/</code>. Do not rely on
+<code>X-Forwarded-Prefix</code> to set it automatically.</p>
+<p>With the public host and scheme preserved, <code>request.base_url</code> is
+<code>https://api.example.com/stac/</code>, and the provider receives
+<code>https://api.example.com/stac</code>. FastAPI also uses the root path for documentation
+and OpenAPI access. See <a href="https://fastapi.tiangolo.com/advanced/behind-a-proxy/">FastAPI behind a proxy</a>.</p>
+<h2 id="run-in-knative-serving">Run in Knative Serving<a class="headerlink" href="#run-in-knative-serving" title="Permanent link">&para;</a></h2>
+<p>Package the adapter, Uvicorn, and your registered provider in the image. Use this
+command in a shell entrypoint:</p>
+<div class="highlight"><pre><span></span><code><span class="nb">exec</span><span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>uvicorn<span class="w"> </span>stac_api_protocol.main:app<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span>--port<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">PORT</span><span class="k">:-</span><span class="nv">8080</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--proxy-headers<span class="w"> </span>--forwarded-allow-ips<span class="o">=</span><span class="m">127</span>.0.0.1
+</code></pre></div>
+<p>The shell expands <code>PORT</code>; a literal <code>${PORT:-8080}</code> in an exec-form container
+argument will not expand. Ensure the configured container port matches the listener.</p>
+<p>Knative's <a href="https://github.com/knative/serving/blob/main/pkg/queue/sharedmain/main.go">queue-proxy implementation</a>
+forwards to the user container on <code>127.0.0.1</code> without overriding <code>Host</code>, which is
+why this command trusts loopback. Verify the connecting address if your platform
+changes this topology.</p>
+<p>The public ingress must still preserve <code>Host</code> and forward the public scheme.
+For example, an upstream Contour gateway that rewrites <code>Host</code> to a Knative routing
+hostname can cause links to advertise that hostname. Configure public-domain
+routing so the application receives the intended host. Loopback trust alone
+cannot recover a rewritten hostname. Add <code>--root-path /stac</code> when an upstream
+gateway strips that public prefix, as described above.</p>
+<h2 id="verify-through-the-public-endpoint">Verify through the public endpoint<a class="headerlink" href="#verify-through-the-public-endpoint" title="Permanent link">&para;</a></h2>
+<p>Run these checks against the URL clients actually use, including any prefix.
+They require <code>curl</code> and <code>jq</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="nv">api</span><span class="o">=</span><span class="s1">'https://api.example.com/stac'</span>
+curl<span class="w"> </span>-fsS<span class="w"> </span><span class="s2">"</span><span class="nv">$api</span><span class="s2">/"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.links[] | [.rel, .href] | @tsv'</span>
+curl<span class="w"> </span>-fsS<span class="w"> </span><span class="s2">"</span><span class="nv">$api</span><span class="s2">/collections"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.links[] | [.rel, .href] | @tsv'</span>
+curl<span class="w"> </span>-fsS<span class="w"> </span><span class="s2">"</span><span class="nv">$api</span><span class="s2">/queryables"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'."$id"'</span>
+curl<span class="w"> </span>-fsS<span class="w"> </span><span class="s2">"</span><span class="nv">$api</span><span class="s2">/openapi.json"</span><span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+</code></pre></div>
+<p>The landing page's <code>self</code> should be <code>https://api.example.com/stac/</code>, its <code>data</code>
+link should be <code>https://api.example.com/stac/collections</code>. Since v0.4.0, the
+queryables <code>$id</code> is supplied by the provider and is not rewritten by the adapter;
+check it against your provider configuration. Inspect provider-generated
+navigation links too. Open the public <code>/stac/docs</code> URL in a browser and check that
+its schema loads.</p>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>What to check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Links use <code>http</code> for public HTTPS</td>
+<td>The ingress sends <code>X-Forwarded-Proto: https</code> and Uvicorn trusts the connecting proxy.</td>
+</tr>
+<tr>
+<td>Links contain an internal hostname or port</td>
+<td>The received <code>Host</code> contains the public authority. <code>X-Forwarded-Host</code> alone is insufficient.</td>
+</tr>
+<tr>
+<td>Links omit <code>/stac</code></td>
+<td>Set <code>--root-path /stac</code> for the externally mounted application.</td>
+</tr>
+<tr>
+<td>Prefixed requests return 404</td>
+<td>The ingress strips the prefix and forwards to the correct backend route.</td>
+</tr>
+<tr>
+<td>Landing links are correct but provider links are wrong</td>
+<td>The provider uses the supplied <code>base_url</code> for navigation links.</td>
+</tr>
+</tbody>
+</table>
+<p>A successful localhost check alone does not validate public ingress headers or
+prefix handling.</p>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="../install/" class="btn btn-neutral float-left" title="Install and run"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="../register-service/" class="btn btn-neutral float-right" title="Register a service factory">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/Terradue/stac-api-protocol" class="fa fa-code-fork" style="color: #fcfcfc"> stac-api-protocol</a>
+        </span>
+    
+    
+      <span><a href="../install/" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="../register-service/" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="../../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "../..";</script>
+    <script src="../../js/theme_extra.js"></script>
+    <script src="../../js/theme.js"></script>
+      <script src="../../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>
