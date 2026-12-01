@@ -185,14 +185,19 @@ class StacApiService(ABC):
         """
 
     @abstractmethod
-    def get_queryables(self) -> dict[str, object]:
+    def get_queryables(self, collection_id: str | None = None) -> dict[str, object]:
         """Return the JSON Schema describing fields available in CQL2 filters.
 
         Available since v0.4.0. Providers own the complete JSON-serializable
         document, including its schema dialect, identifier, property definitions,
-        and additional-property policy. The adapter returns it unchanged at both
-        catalogue and collection queryables endpoints. No collection identifier
-        or request URL is passed, so the schema must apply across collections.
+        and additional-property policy. The adapter returns the document unchanged
+        and does not pass a request URL. For collection requests, the adapter
+        verifies that the collection exists before calling this method.
+
+        Args:
+            collection_id: Collection whose queryable fields to describe, or
+                None for catalogue-wide queryables. The global endpoint calls
+                this method without arguments.
 
         Returns:
             A queryables JSON Schema document. Its properties describe searchable

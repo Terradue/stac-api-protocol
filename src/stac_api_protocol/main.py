@@ -467,7 +467,7 @@ def get_collection_queryables(
     collection_id: str = Path(..., alias="collectionId"),
     service: StacApiService = Depends(get_item_service),
 ) -> Response:
-    """Return the provider's shared queryables schema for an existing collection.
+    """Return the provider's queryables schema for the requested collection.
 
     Raises:
         HTTPException: With status 404 if the collection does not exist, or
@@ -479,7 +479,12 @@ def get_collection_queryables(
         raise _server_error("Unable to retrieve collection metadata") from error
     if collection is None:
         raise _not_found(f"Collection {collection_id} does not exist in this Catalogue")
-    return get_queryables(service)
+
+    try:
+        schema = service.get_queryables(collection_id)
+    except Exception as error:
+        raise _server_error("Unable to retrieve queryables") from error
+    return JSONResponse(content=schema, media_type="application/schema+json")
 
 
 def _parse_intersects(value: str | None) -> GeometryGeoJSON | GeometryCollection | None:

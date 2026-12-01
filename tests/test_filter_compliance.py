@@ -137,6 +137,28 @@ def test_at_least_one_cql2_encoding_is_advertised(service: Mock) -> None:
     )
 
 
+def test_queryables_selects_provider_document_by_collection(
+    filter_app: FastAPI, service: Mock
+) -> None:
+    global_schema: dict[str, object] = {"type": "object", "properties": {"id": {"type": "string"}}}
+    collection_schema: dict[str, object] = {
+        "type": "object",
+        "properties": {"eo:cloud_cover": {"type": "number"}},
+    }
+
+    def queryables_for_scope(collection_id: str | None = None) -> dict[str, object]:
+        return global_schema if collection_id is None else collection_schema
+
+    service.get_queryables.side_effect = queryables_for_scope
+    for path, expected in (
+        ("/queryables", global_schema),
+        ("/collections/sentinel/queryables", collection_schema),
+    ):
+        status, body, _ = asyncio.run(_request(filter_app, "GET", path, {}))
+        assert status == HTTPStatus.OK
+        assert json.loads(body) == expected
+
+
 def test_landing_page_advertises_queryables_with_standard_relation(service: Mock) -> None:
     service.id = "catalogue"
     service.title = "Test catalogue"
@@ -162,7 +184,10 @@ def test_global_and_collection_queryables_are_available(
     assert schema["type"] == "object"
     assert schema["$schema"].startswith("https://json-schema.org/")
     assert schema == service.get_queryables.return_value
-    service.get_queryables.assert_called_once_with()
+    if path == "/queryables":
+        service.get_queryables.assert_called_once_with()
+    else:
+        service.get_queryables.assert_called_once_with("sentinel")
 
 
 @pytest.mark.parametrize("filter_lang", [None, "cql2-json"])
@@ -406,7 +431,10 @@ def test_queryables_preserves_provider_document(
     assert status == HTTPStatus.OK
     assert json.loads(body) == json.loads(original)
     assert json.dumps(service.get_queryables.return_value) == original
-    service.get_queryables.assert_called_once_with()
+    if path == "/queryables":
+        service.get_queryables.assert_called_once_with()
+    else:
+        service.get_queryables.assert_called_once_with("sentinel")
 
 
 @pytest.mark.parametrize("path", ["/queryables", "/collections/sentinel/queryables"])
@@ -465,6 +493,7 @@ def test_collection_queryables_provider_failure_returns_server_error(
     assert status == HTTPStatus.INTERNAL_SERVER_ERROR
     assert json.loads(body)["code"] == "500"
     assert "private details" not in body.decode()
+    service.get_queryables.assert_not_called()
 
 
 def test_queryables_openapi_advertises_schema_media_type(api: ModuleType) -> None:

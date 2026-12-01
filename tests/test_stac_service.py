@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 class EmptyCatalogueService(StacApiService):
     """Exercise inherited metadata using a concrete empty catalogue."""
 
-    def get_queryables(self) -> dict[str, object]:
+    def get_queryables(self, collection_id: str | None = None) -> dict[str, object]:
         """Return an empty queryables document for this test provider."""
         return {"type": "object", "properties": {}, "additionalProperties": False}
 
