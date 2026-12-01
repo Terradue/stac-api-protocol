@@ -50,6 +50,10 @@ from .models import Exception as StacException
 from .plugin_loader import load_dependency
 from .stac_service import StacApiService
 
+JSON_MEDIA_TYPE = "application/json"
+GEOJSON_MEDIA_TYPE = "application/geo+json"
+JSON_SCHEMA_MEDIA_TYPE = "application/schema+json"
+
 get_item_service = load_dependency("item_service")
 
 
@@ -74,6 +78,7 @@ def _get_url(request: Request) -> str:
 async def http_exception_handler(_request: Request, error: StarletteHTTPException) -> JSONResponse:
     """Return application and framework HTTP errors using the STAC error schema."""
     return JSONResponse(
+        media_type=JSON_MEDIA_TYPE,
         status_code=error.status_code,
         headers=error.headers,
         content=StacException(
@@ -92,6 +97,7 @@ async def validation_exception_handler(
         for issue in error.errors()
     )
     return JSONResponse(
+        media_type=JSON_MEDIA_TYPE,
         status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
         content=StacException(code="422", description=description).model_dump(mode="json"),
     )
@@ -102,6 +108,7 @@ async def unexpected_exception_handler(_request: Request, error: Exception) -> J
     """Log unexpected application failures and return a generic STAC error."""
     logging.getLogger(__name__).error("Unhandled application error", exc_info=error)
     return JSONResponse(
+        media_type=JSON_MEDIA_TYPE,
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         content=StacException(code="500", description="Internal Server Error").model_dump(
             mode="json"
@@ -185,7 +192,7 @@ def get_landing_page(
         raise _server_error(f"An error occurred when looking for the Landing Page: {e}") from e
 
     if landing_page:
-        return JSONResponse(content=landing_page.to_dict())
+        return JSONResponse(content=landing_page.to_dict(), media_type=JSON_MEDIA_TYPE)
 
     raise _not_found("Landing Page does not exist in this Catalogue")
 
@@ -199,7 +206,7 @@ def _collection_with_queryables(collection: Collection) -> Collection:
         Link(
             relation,
             f"/collections/{quote(collection.id, safe='')}/queryables",
-            media_type="application/schema+json",
+            media_type=JSON_SCHEMA_MEDIA_TYPE,
         )
     )
     return linked_collection
@@ -249,7 +256,9 @@ def describe_collection(
         ) from e
 
     if collection:
-        return JSONResponse(content=_collection_with_queryables(collection).to_dict())
+        return JSONResponse(
+            content=_collection_with_queryables(collection).to_dict(), media_type=JSON_MEDIA_TYPE
+        )
 
     raise _not_found(f"Collection {collection_id} does not exist in this Catalogue")
 
@@ -309,7 +318,12 @@ def _get_filter(
 
 @app.get(
     "/collections/{collectionId}/items",
-    responses={"4XX": {"model": StacException}, "5XX": {"model": StacException}},
+    response_class=Response,
+    responses={
+        "200": {"content": {GEOJSON_MEDIA_TYPE: {}}},
+        "4XX": {"model": StacException},
+        "5XX": {"model": StacException},
+    },
     tags=["Features"],
 )
 def get_features(
@@ -344,7 +358,7 @@ def get_features(
         ) from e
 
     if search_result is not None:
-        return JSONResponse(content=search_result.to_dict())
+        return JSONResponse(content=search_result.to_dict(), media_type=GEOJSON_MEDIA_TYPE)
 
     raise _not_found(
         f"Getting Features from Collection {collection_id} with criteria: limit={limit}, bbox={bbox}, datetime={datetime} did not produce any result"
@@ -353,7 +367,12 @@ def get_features(
 
 @app.get(
     "/collections/{collectionId}/items/{featureId}",
-    responses={"4XX": {"model": StacException}, "5XX": {"model": StacException}},
+    response_class=Response,
+    responses={
+        "200": {"content": {GEOJSON_MEDIA_TYPE: {}}},
+        "4XX": {"model": StacException},
+        "5XX": {"model": StacException},
+    },
     tags=["Features"],
 )
 def get_feature(
@@ -373,7 +392,7 @@ def get_feature(
         ) from e
 
     if feature:
-        return JSONResponse(content=feature.to_dict())
+        return JSONResponse(content=feature.to_dict(), media_type=GEOJSON_MEDIA_TYPE)
 
     raise _not_found(
         f"Item {feature_id} does not exist in Collection {collection_id} in this Catalogue"
@@ -424,7 +443,7 @@ def _item_search(
         ) from e
 
     if search_result is not None:
-        return JSONResponse(content=search_result.to_dict())
+        return JSONResponse(content=search_result.to_dict(), media_type=GEOJSON_MEDIA_TYPE)
 
     raise _not_found(
         f"Searching with criteria: bbox={bbox}, intersects={intersects}, datetime={datetime}, limit={limit}, ids={ids}, collections={collections}, filter={filter} did not produce any result"
@@ -435,7 +454,7 @@ def _item_search(
     "/queryables",
     response_class=Response,
     responses={
-        "200": {"content": {"application/schema+json": {}}},
+        "200": {"content": {JSON_SCHEMA_MEDIA_TYPE: {}}},
         "default": {"model": StacException},
     },
     tags=["Filter Extension"],
@@ -450,14 +469,14 @@ def get_queryables(service: StacApiService = Depends(get_item_service)) -> Respo
         schema = service.get_queryables()
     except Exception as error:
         raise _server_error("Unable to retrieve queryables") from error
-    return JSONResponse(content=schema, media_type="application/schema+json")
+    return JSONResponse(content=schema, media_type=JSON_SCHEMA_MEDIA_TYPE)
 
 
 @app.get(
     "/collections/{collectionId}/queryables",
     response_class=Response,
     responses={
-        "200": {"content": {"application/schema+json": {}}},
+        "200": {"content": {JSON_SCHEMA_MEDIA_TYPE: {}}},
         "default": {"model": StacException},
     },
     tags=["Filter Extension"],
@@ -484,7 +503,7 @@ def get_collection_queryables(
         schema = service.get_queryables(collection_id)
     except Exception as error:
         raise _server_error("Unable to retrieve queryables") from error
-    return JSONResponse(content=schema, media_type="application/schema+json")
+    return JSONResponse(content=schema, media_type=JSON_SCHEMA_MEDIA_TYPE)
 
 
 def _parse_intersects(value: str | None) -> GeometryGeoJSON | GeometryCollection | None:
@@ -511,7 +530,12 @@ def _parse_intersects(value: str | None) -> GeometryGeoJSON | GeometryCollection
 
 @app.get(
     "/search",
-    responses={"4XX": {"model": StacException}, "5XX": {"model": StacException}},
+    response_class=Response,
+    responses={
+        "200": {"content": {GEOJSON_MEDIA_TYPE: {}}},
+        "4XX": {"model": StacException},
+        "5XX": {"model": StacException},
+    },
     tags=["Item Search"],
 )
 def get_item_search(
@@ -549,7 +573,12 @@ def get_item_search(
 
 @app.post(
     "/search",
-    responses={"4XX": {"model": StacException}, "5XX": {"model": StacException}},
+    response_class=Response,
+    responses={
+        "200": {"content": {GEOJSON_MEDIA_TYPE: {}}},
+        "4XX": {"model": StacException},
+        "5XX": {"model": StacException},
+    },
     tags=["Item Search"],
 )
 def post_item_search(
