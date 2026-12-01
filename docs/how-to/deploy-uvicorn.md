@@ -132,8 +132,9 @@ curl -fsS "$api/openapi.json" > /dev/null
 ```
 
 The landing page's `self` should be `https://api.example.com/stac/`, its `data`
-link should be `https://api.example.com/stac/collections`, and the queryables `$id`
-should be `https://api.example.com/stac/queryables`. Inspect provider-generated
+link should be `https://api.example.com/stac/collections`. Since v0.4.0, the
+queryables `$id` is supplied by the provider and is not rewritten by the adapter;
+check it against your provider configuration. Inspect provider-generated
 navigation links too. Open the public `/stac/docs` URL in a browser and check that
 its schema loads.
 

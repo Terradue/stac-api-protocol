@@ -25,7 +25,7 @@ acts exclusively as the HTTP adapter**.
 ## The service port
 
 `StacApiService`, defined in `src/stac_api_protocol/stac_service.py`, is the boundary
-between the HTTP adapter and an adopter's catalogue application. It is an abstract base class with five adopter-defined catalogue operations and
+between the HTTP adapter and an adopter's catalogue application. It is an abstract base class with six adopter-defined catalogue operations and
 two final metadata methods. Adopters subclass it and supply a catalogue identifier,
 title, and description. Incomplete subclasses cannot be instantiated.
 
