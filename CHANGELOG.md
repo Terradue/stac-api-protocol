@@ -23,6 +23,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `StacApiService.get_queryables` now accepts `collection_id: str | None = None`. Providers must update their method signatures: the global endpoint calls the method without arguments, while collection endpoints pass the collection identifier after checking that the collection exists. Providers can return distinct schemas for each scope.
+- Updated the demo to return scope-specific queryables identifiers and documented global and collection-specific queryables in the service reference and tutorial.
+
+### Fixed
+
+- Item, collection-item, and GET/POST search responses now use `application/geo+json`. Queryables retain `application/schema+json`, and metadata and errors retain `application/json`. Shared media-type constants keep response headers and generated OpenAPI declarations consistent.
+
 ## [0.4.0] - 2026-12-01
 
 ### Added
@@ -65,7 +74,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial project release.
 
-[Unreleased]: https://github.com/Terradue/stac-api-protocol/compare/0.3.1...HEAD
+[Unreleased]: https://github.com/Terradue/stac-api-protocol/compare/0.4.0...HEAD
+[0.4.0]: https://github.com/Terradue/stac-api-protocol/compare/0.3.1...0.4.0
 [0.3.1]: https://github.com/Terradue/stac-api-protocol/compare/0.3.0...0.3.1
 [0.3.0]: https://github.com/Terradue/stac-api-protocol/compare/0.2.0...0.3.0
 [0.2.0]: https://github.com/Terradue/stac-api-protocol/compare/0.1.1...0.2.0
